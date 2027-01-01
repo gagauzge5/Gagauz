@@ -37,7 +37,7 @@ def inspect(path: Path) -> dict:
     if raw.startswith(b'AutoCAD Binary DXF'):
         raise ValueError('Binary DXF is not supported')
     # ezdxf accepts text streams; preserve legacy byte values for encoding detection.
-    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig',errors='surrogateescape')))
+    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig',errors='surrogateescape'), newline=None))
     counts, findings, seen = Counter(), [], {}
     def issue(code, e=None, **extra):
         x = {'code':code, **extra}

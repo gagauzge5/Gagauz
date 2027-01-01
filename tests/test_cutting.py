@@ -14,7 +14,7 @@ class CuttingTests(unittest.TestCase):
             self.assertIn(x.returncode,(0,1),x.stderr)
             r=json.loads(x.stdout); self.assertFalse(r['production_approved'])
             self.assertEqual(before,r['sha256']); self.assertEqual(before,hashlib.sha256(p.read_bytes()).hexdigest())
-            return r,h.read_text() if html else ''
+            return r,h.read_text(encoding="utf-8") if html else ''
     def codes(self,r):return {x['code'] for x in r['findings']}
     def test_closed_lines(self):
         def make(d):
@@ -60,7 +60,7 @@ class CuttingTests(unittest.TestCase):
             self.assertEqual(x.returncode,2);self.assertTrue(p.read_bytes().startswith(b'  0'))
             h=Path(td)/'existing.html';h.write_text('keep me')
             y=subprocess.run([sys.executable,'cad_preflight.py',str(p),'--cutting','--html',str(h)],capture_output=True,text=True)
-            self.assertEqual(y.returncode,2);self.assertEqual(h.read_text(),'keep me')
+            self.assertEqual(y.returncode,2);self.assertEqual(h.read_text(encoding="utf-8"),'keep me')
     def test_closed_contour_corner_touch(self):
         def make(d):
             m=d.modelspace();m.add_lwpolyline([(0,0),(10,0),(10,10),(0,10)],close=True)

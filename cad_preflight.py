@@ -94,9 +94,26 @@ def inspect(path: Path) -> dict:
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('dxf',type=Path);args=parser.parse_args(argv)
+    parser.add_argument('dxf',type=Path)
+    parser.add_argument('--cutting',action='store_true',help='Opt-in bounded cutting geometry review')
+    parser.add_argument('--gap',type=float,default=0.1,help='Near-gap threshold in mm (cutting profile)')
+    parser.add_argument('--html',type=Path,help='Write NEW standalone HTML report (cutting profile)')
+    args=parser.parse_args(argv)
+    if args.html and not args.cutting:
+        parser.error('--html requires --cutting')
     try:
-        report=inspect(args.dxf)
+        if args.cutting:
+            from cutting_review import inspect_cutting
+            report=inspect_cutting(args.dxf,args.gap)
+            if args.html:
+                from cutting_report import render_html
+                if args.html.suffix.lower() not in {'.html','.htm'}:
+                    raise ValueError('HTML output extension required')
+                html=render_html(report)
+                with args.html.open('x',encoding='utf-8',errors='replace') as out:
+                    out.write(html)
+        else:
+            report=inspect(args.dxf)
     except (OSError,ValueError,UnicodeError,ezdxf.DXFError) as exc:
         # Avoid echoing personal file paths or arbitrary content to logs.
         report={'status':'INPUT_ERROR','production_approved':False,'error_type':type(exc).__name__}

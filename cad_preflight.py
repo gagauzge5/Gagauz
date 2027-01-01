@@ -37,7 +37,7 @@ def inspect(path: Path) -> dict:
     if raw.startswith(b'AutoCAD Binary DXF'):
         raise ValueError('Binary DXF is not supported')
     # ezdxf accepts text streams; preserve legacy byte values for encoding detection.
-    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig',errors='surrogateescape')))
+    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig',errors='surrogateescape'), newline=None))
     counts, findings, seen = Counter(), [], {}
     def issue(code, e=None, **extra):
         x = {'code':code, **extra}
@@ -96,15 +96,26 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dxf',type=Path)
     parser.add_argument('--cutting',action='store_true',help='Opt-in bounded cutting geometry review')
-    parser.add_argument('--gap',type=float,default=0.1,help='Near-gap threshold in mm (cutting profile)')
+    parser.add_argument('--gap',type=float,help='Near-gap threshold in mm (cutting profile)')
     parser.add_argument('--html',type=Path,help='Write NEW standalone HTML report (cutting profile)')
+    parser.add_argument('--metrics',action='store_true',help='Measure clean closed contours (cutting profile)')
+    parser.add_argument('--min-clearance',type=float,help='Explicit minimum boundary distance in mm (metrics profile)')
+    parser.add_argument('--profile',type=Path,help='Local JSON threshold profile (metrics mode)')
     args=parser.parse_args(argv)
+    if args.profile and not args.metrics:parser.error('--profile requires --metrics')
+    if args.metrics and not args.cutting:parser.error('--metrics requires --cutting')
+    if args.min_clearance is not None and not args.metrics:parser.error('--min-clearance requires --metrics')
     if args.html and not args.cutting:
         parser.error('--html requires --cutting')
     try:
         if args.cutting:
             from cutting_review import inspect_cutting
-            report=inspect_cutting(args.dxf,args.gap)
+            from review_profiles import resolve_profile
+            thresholds=resolve_profile(args.profile,args.gap,args.min_clearance)
+            report=inspect_cutting(args.dxf,thresholds['gap_mm'])
+            if args.metrics:
+                from cutting_metrics import add_metrics
+                report=add_metrics(report,thresholds['min_clearance_mm'])
             if args.html:
                 from cutting_report import render_html
                 if args.html.suffix.lower() not in {'.html','.htm'}:

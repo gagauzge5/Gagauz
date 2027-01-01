@@ -28,7 +28,7 @@ def inspect_cutting(path: Path, gap: float = 0.1) -> dict:
         raw = f.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES or raw.startswith(b'AutoCAD Binary DXF'):
         raise ValueError('Unsupported input size or binary DXF')
-    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig', errors='surrogateescape')))
+    doc = ezdxf.read(io.StringIO(raw.decode('utf-8-sig', errors='surrogateescape'), newline=None))
     audit = doc.audit()
     units = 'mm' if doc.units == 4 else f'INSUNITS_{doc.units}'
     findings, geometry, counts = [], [], Counter()
